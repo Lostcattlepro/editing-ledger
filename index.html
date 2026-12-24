@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editing Ledger — Post-Production Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #efe3c8;
+      --surface: #f6eedb;
+      --surface-2: #e9d9b8;
+      --border: #c5ad80;
+      --text: #1b263b;
+      --muted: #5c4e3b;
+      --accent: #b88b38;
+      --accent-hover: #9d7428;
+      --accent-soft: rgba(184, 139, 56, 0.16);
+      --burgundy: #5b1e28;
+      --emerald: #1e4335;
+      --navy: #1b263b;
+      --gold: #b88b38;
+      --vignette: rgba(88, 62, 34, 0.24);
+      --stain-1: rgba(140, 102, 52, 0.11);
+      --stain-2: rgba(91, 30, 40, 0.05);
+      --stain-3: rgba(30, 67, 53, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      position: relative;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Marauder's Map aged parchment blemishes, foxing & deckled edge vignette */
+    body.parchment-texture {
+      background-image:
+        radial-gradient(ellipse at 12% 16%, var(--stain-1) 0%, transparent 44%),
+        radial-gradient(ellipse at 86% 12%, var(--stain-2) 0%, transparent 38%),
+        radial-gradient(ellipse at 78% 82%, var(--stain-1) 0%, transparent 46%),
+        radial-gradient(ellipse at 18% 85%, var(--stain-3) 0%, transparent 42%),
+        radial-gradient(circle at 46% 32%, rgba(122, 88, 44, 0.06) 0%, transparent 18%),
+        radial-gradient(circle at 64% 62%, rgba(122, 88, 44, 0.05) 0%, transparent 14%),
+        radial-gradient(circle at 31% 71%, rgba(122, 88, 44, 0.07) 0%, transparent 12%),
+        radial-gradient(ellipse at 50% 50%, transparent 56%, var(--vignette) 100%);
+      background-attachment: fixed;
+    }
+
+    .font-serif-title {
+      font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+      letter-spacing: 0.03em;
+    }
+
+    .font-serif-sub {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .theme-surface {
+      background-color: var(--surface);
+      border-color: var(--border);
+    }
+
+    .theme-surface-2 {
+      background-color: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    .theme-border {
+      border-color: var(--border);
+    }
+
+    .theme-muted {
+      color: var(--muted);
+    }
+
+    .theme-accent-bg {
+      background-color: var(--burgundy);
+      color: #f6eedb;
+      border: 1px solid var(--gold);
+    }
+    .theme-accent-bg:hover {
+      background-color: #4a1720;
+    }
+
+    .theme-gold-text {
+      color: var(--gold);
+    }
+
+    .theme-emerald-bg {
+      background-color: var(--emerald);
+      color: #f6eedb;
+    }
+
+    .theme-navy-bg {
+      background-color: var(--navy);
+      color: #f6eedb;
+    }
+
+    .theme-input {
+      background-color: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .theme-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    select.clean-select {
+      background-color: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.45rem;
+      font-size: 0.8125rem;
+      cursor: pointer;
+      white-space: normal;
+      overflow-wrap: break-word;
+      line-height: 1.3;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    select.clean-select:hover {
+      background-color: var(--surface-2);
+      border-color: var(--border);
+    }
+    select.clean-select:focus {
+      outline: none;
+      border-color: var(--gold);
+      background-color: var(--surface-2);
+    }
+    select.clean-select option {
+      background-color: var(--surface);
+      color: var(--text);
+    }
+
+    /* Stage Pills interwoven with Hogwarts / Dark Academia palette */
+    .stage-select {
+      font-weight: 600;
+      font-size: 0.72rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 9999px;
+      border-width: 1px;
+      border-style: solid;
+      cursor: pointer;
+      letter-spacing: 0.01em;
+    }
+    .stage-not-started {
+      background: rgba(92, 78, 59, 0.12);
+      color: #5c4e3b;
+      border-color: rgba(92, 78, 59, 0.35);
+    }
+    .stage-in-progress {
+      background: rgba(27, 38, 59, 0.14);
+      color: #1b263b;
+      border-color: rgba(27, 38, 59, 0.42);
+    }
+    .stage-review {
+      background: rgba(184, 139, 56, 0.22);
+      color: #6b4c14;
+      border-color: rgba(184, 139, 56, 0.65);
+    }
+    .stage-revising {
+      background: rgba(91, 30, 40, 0.15);
+      color: #5b1e28;
+      border-color: rgba(91, 30, 40, 0.45);
+    }
+    .stage-done {
+      background: rgba(30, 67, 53, 0.16);
+      color: #1e4335;
+      border-color: rgba(30, 67, 53, 0.48);
+    }
+
+    /* Dark theme pill legibility overrides */
+    body.dark-theme .stage-not-started {
+      background: rgba(148, 163, 184, 0.15);
+      color: #d6deeb;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+    body.dark-theme .stage-in-progress {
+      background: rgba(27, 38, 59, 0.45);
+      color: #d4e0f0;
+      border-color: rgba(96, 122, 168, 0.55);
+    }
+    body.dark-theme .stage-review {
+      background: rgba(201, 162, 75, 0.22);
+      color: #f0d797;
+      border-color: rgba(201, 162, 75, 0.5);
+    }
+    body.dark-theme .stage-revising {
+      background: rgba(142, 46, 62, 0.38);
+      color: #f4c6ce;
+      border-color: rgba(196, 84, 102, 0.48);
+    }
+    body.dark-theme .stage-done {
+      background: rgba(38, 102, 78, 0.38);
+      color: #b4e8d1;
+      border-color: rgba(65, 168, 127, 0.48);
+    }
+
+    /* Calendar Grid styling */
+    .cal-day-cell {
+      min-height: 112px;
+      background-color: var(--surface);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.15s ease;
+    }
+    .cal-day-cell:hover {
+      background-color: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+    }
+    .cal-day-outside {
+      background-color: color-mix(in srgb, var(--surface-2) 70%, transparent);
+      opacity: 0.65;
+    }
+    .cal-today-badge {
+      background-color: var(--navy);
+      color: #f6eedb;
+    }
+
+    /* Fine double-rule divider inspired by old ledgers */
+    .ledger-rule {
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -1px 0 var(--surface), 0 -2px 0 rgba(184, 139, 56, 0.35);
+    }
+
+    /* Custom checkbox styled in emerald & antique gold */
+    .step-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 1.05rem;
+      height: 1.05rem;
+      border: 1.5px solid var(--border);
+      border-radius: 0.3rem;
+      background: var(--surface);
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .step-check:hover {
+      border-color: var(--gold);
+    }
+    .step-check:checked {
+      background-color: var(--emerald);
+      border-color: var(--gold);
+    }
+    .step-check:checked::before {
+      content: "";
+      width: 0.55rem;
+      height: 0.55rem;
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+      background-color: #f6eedb;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="antialiased parchment-texture">
+
+  <!-- Minimal Ledger Header -->
+  <header class="border-b-2 theme-border theme-surface/90 backdrop-blur-sm sticky top-0 z-30 shadow-sm">
+    <div class="h-1 w-full flex">
+      <div class="flex-1" style="background: #5b1e28;"></div>
+      <div class="flex-1" style="background: #1b263b;"></div>
+      <div class="flex-1" style="background: #1e4335;"></div>
+      <div class="flex-1" style="background: #b88b38;"></div>
+    </div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <div>
+        <h1 class="font-serif-title text-xl sm:text-2xl font-bold tracking-wide leading-tight">Editing Ledger</h1>
+        <p class="font-serif-sub italic text-sm theme-muted mt-0.5">Lost Cattle Productions &bull; Post-Production Schedule</p>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button id="btnOpenTheme" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium theme-surface-2 border theme-border hover:border-[#b88b38] transition">
+          Theme
+        </button>
+        <button id="btnNewProjectHeader" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold theme-accent-bg shadow-sm transition active:scale-[0.98]">
+          + Add Project
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+
+    <!-- 3 Focus Summary Cards (Burgundy / Navy / Emerald interwoven) -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="summaryCards">
+      <!-- Populated via JS -->
+    </section>
+
+    <!-- Single-Row Toolbar: View Toggles + Use Template + Add Project Row -->
+    <section class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: View Toggle Buttons -->
+      <div class="inline-flex flex-wrap items-center p-1 rounded-xl theme-surface border theme-border shadow-sm" role="group" aria-label="Schedule view filter">
+        <button data-view="all" class="view-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">All Projects</button>
+        <button data-view="today" class="view-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Today</button>
+        <button data-view="week" class="view-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">This Week</button>
+        <button data-view="month" class="view-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">This Month</button>
+      </div>
+
+      <!-- Right: Use Template Dropdown + Add Project Row -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="relative">
+          <button id="btnTemplateMenu" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold theme-surface border transition flex items-center gap-2 shadow-sm hover:brightness-95"
+            style="border-color: var(--gold); color: var(--text);">
+            <span class="w-2 h-2 rounded-full" style="background: var(--gold);"></span>
+            <span>Use Template</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+          </button>
+
+          <!-- Template Dropdown Menu -->
+          <div id="templateDropdown" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] theme-surface border-2 theme-border rounded-2xl shadow-2xl z-40 p-3.5 space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <span class="font-serif-title text-[11px] font-semibold uppercase tracking-wider theme-muted">Project Templates</span>
+              <input id="templateStartDate" type="date" class="theme-input rounded-lg px-2 py-1 text-[11px] font-medium" title="Due date for new project" />
+            </div>
+            <div id="templateOptionsList" class="space-y-1.5 max-h-64 overflow-y-auto">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <button id="btnAddRowTop" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold theme-emerald-bg border border-[#b88b38]/60 hover:brightness-110 transition shadow-sm">
+          + Add Project Row
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Single-Row Project Table with Expandable 10-Step Checklist -->
+    <section id="tableSection" class="theme-surface border-2 theme-border rounded-2xl overflow-hidden shadow-md">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[780px]">
+          <thead>
+            <tr class="border-b-2 theme-border theme-surface-2 text-[11px] font-serif-title font-semibold uppercase tracking-wider theme-muted">
+              <th class="py-3.5 px-3 w-[4%]"></th>
+              <th class="py-3.5 px-3 w-[25%]">Project Title</th>
+              <th class="py-3.5 px-3 w-[24%]">Client</th>
+              <th class="py-3.5 px-3 w-[16%]">Stage / Status</th>
+              <th class="py-3.5 px-3 w-[14%]">Progress</th>
+              <th class="py-3.5 px-3 w-[12%]">Due Date</th>
+              <th class="py-3.5 px-3 w-[5%] text-right"></th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody" class="text-sm">
+            <!-- Populated via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden py-12 text-center space-y-1.5 border-b theme-border">
+        <p class="font-serif-title text-base">No projects in this view</p>
+        <p class="text-xs theme-muted">Switch back to <strong>All Projects</strong>, add a new row below, or apply a template.</p>
+      </div>
+
+      <!-- Effortless Inline "+ Add project row" Button Beneath Table -->
+      <button id="btnAddRowBottom" class="w-full py-3 px-5 text-left text-xs font-semibold flex items-center gap-2 theme-muted hover:text-[var(--text)] theme-surface-2/60 hover:bg-[var(--surface-2)] transition border-t theme-border">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-sm leading-none border" style="border-color: var(--gold); color: var(--gold);">+</span>
+        <span>Add project row</span>
+      </button>
+    </section>
+
+    <!-- Monthly Calendar View Section -->
+    <section id="calendarSection" class="hidden theme-surface border-2 theme-border rounded-2xl overflow-hidden shadow-md">
+      <div class="px-5 py-4 border-b-2 theme-border theme-surface-2 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <h2 id="calendarMonthLabel" class="font-serif-title text-lg font-bold"></h2>
+          <button id="btnCalToday" class="px-2.5 py-1 rounded-lg text-xs font-semibold theme-surface border theme-border hover:border-[#b88b38] transition">
+            Today
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnCalPrev" class="px-3 py-1.5 rounded-lg text-xs font-semibold theme-surface border theme-border hover:border-[#b88b38] transition">
+            &lsaquo; Prev
+          </button>
+          <button id="btnCalNext" class="px-3 py-1.5 rounded-lg text-xs font-semibold theme-surface border theme-border hover:border-[#b88b38] transition">
+            Next &rsaquo;
+          </button>
+        </div>
+      </div>
+      <!-- Day of Week Headers -->
+      <div class="grid grid-cols-7 border-b theme-border theme-surface-2/80 text-[11px] font-serif-title font-semibold uppercase tracking-wider theme-muted text-center">
+        <div class="py-2.5 border-r theme-border">Sun</div>
+        <div class="py-2.5 border-r theme-border">Mon</div>
+        <div class="py-2.5 border-r theme-border">Tue</div>
+        <div class="py-2.5 border-r theme-border">Wed</div>
+        <div class="py-2.5 border-r theme-border">Thu</div>
+        <div class="py-2.5 border-r theme-border">Fri</div>
+        <div class="py-2.5">Sat</div>
+      </div>
+      <!-- Calendar Cells Grid -->
+      <div id="calendarGrid" class="grid grid-cols-7">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Calendar Project Quick-View Modal -->
+  <div id="calendarProjectModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-surface border-2 theme-border rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b theme-border theme-surface-2 flex items-start justify-between gap-4">
+        <div class="min-w-0 flex-1">
+          <h3 id="modalProjTitle" class="font-serif-title text-lg font-bold leading-snug"></h3>
+          <p id="modalProjClient" class="text-xs theme-muted mt-0.5"></p>
+        </div>
+        <button id="btnCloseCalModal" class="p-1.5 rounded-lg theme-muted hover:text-current shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modalProjBody" class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Theme & Options Drawer -->
+  <div id="themeDrawer" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex justify-end">
+    <div class="theme-surface border-l-2 theme-border w-full max-w-sm h-full flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b theme-border theme-surface-2 flex items-center justify-between">
+        <h2 class="font-serif-title text-base font-bold">Theme &amp; Options</h2>
+        <button id="btnCloseTheme" class="p-1.5 rounded-lg theme-muted hover:text-current">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-6 flex-1">
+        <!-- Preset Palettes -->
+        <div class="space-y-2.5">
+          <div class="font-serif-title text-[11px] font-semibold uppercase tracking-wider theme-muted">Color Palettes</div>
+          <div id="paletteGrid" class="space-y-2"></div>
+        </div>
+
+        <!-- Custom Color Pickers -->
+        <div class="space-y-2.5 pt-4 border-t theme-border">
+          <div class="font-serif-title text-[11px] font-semibold uppercase tracking-wider theme-muted">Custom Colors</div>
+          <div class="grid grid-cols-3 gap-3 text-xs">
+            <label class="space-y-1">
+              <span class="block theme-muted">Background</span>
+              <input id="pickerBg" type="color" class="w-full h-9 rounded-lg border theme-border cursor-pointer bg-transparent p-0.5" />
+            </label>
+            <label class="space-y-1">
+              <span class="block theme-muted">Surface</span>
+              <input id="pickerSurface" type="color" class="w-full h-9 rounded-lg border theme-border cursor-pointer bg-transparent p-0.5" />
+            </label>
+            <label class="space-y-1">
+              <span class="block theme-muted">Accent</span>
+              <input id="pickerAccent" type="color" class="w-full h-9 rounded-lg border theme-border cursor-pointer bg-transparent p-0.5" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Client Manager -->
+        <div class="space-y-2.5 pt-4 border-t theme-border">
+          <div class="font-serif-title text-[11px] font-semibold uppercase tracking-wider theme-muted">Clients</div>
+          <div id="clientListManager" class="space-y-1.5"></div>
+          <div class="flex items-center gap-2 pt-1">
+            <input id="newClientInput" type="text" placeholder="Add new client..." class="theme-input rounded-lg px-2.5 py-1.5 text-xs flex-1" />
+            <button id="btnAddClient" class="px-3 py-1.5 rounded-lg text-xs font-semibold theme-surface-2 border theme-border hover:border-[#b88b38] transition">Add</button>
+          </div>
+        </div>
+
+        <!-- Backup & Reset -->
+        <div class="space-y-2.5 pt-4 border-t theme-border">
+          <div class="font-serif-title text-[11px] font-semibold uppercase tracking-wider theme-muted">Data &amp; Backup</div>
+          <div class="flex flex-col gap-2">
+            <button id="btnExportJson" class="w-full py-2 px-3 rounded-xl text-xs font-semibold theme-surface-2 border theme-border hover:border-[#b88b38] transition">Export JSON Backup</button>
+            <label class="w-full py-2 px-3 rounded-xl text-xs font-semibold theme-surface-2 border theme-border hover:border-[#b88b38] transition text-center cursor-pointer">
+              Import JSON Backup
+              <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btnResetDemo" class="w-full py-2 px-3 rounded-xl text-xs font-semibold border border-[#8b2635]/40 text-[#8b2635] hover:bg-[#8b2635]/10 transition">Reset to Starter Data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'editing_ledger_marauders_v2';
+
+    const DEFAULT_CHECKLIST = [
+      'Unload SD card',
+      'Organize/rename clips and add to folders',
+      'Search/add music',
+      'Add clips to timeline',
+      'Color correct',
+      'Cut clips',
+      'Adjust audio levels',
+      'Apply effects/luts',
+      'Export',
+      'Upload to Frame.io for review'
+    ];
+
+    const STAGES = [
+      'Not Started',
+      'In Progress',
+      'Uploaded for Review',
+      'Revising',
+      'Approved/Completed'
+    ];
+
+    const PALETTES = [
+      {
+        id: 'marauders-parchment',
+        name: "Marauder's Parchment",
+        subtitle: 'Aged Parchment, Burgundy, Emerald & Pastel Navy',
+        isDark: false,
+        bg: '#efe3c8',
+        surface: '#f6eedb',
+        surface2: '#e9d9b8',
+        border: '#c5ad80',
+        text: '#1f2a3d',
+        muted: '#5c4e3b',
+        accent: '#b88b38',
+        accentHover: '#9d7428',
+        burgundy: '#5b1e28',
+        emerald: '#1e4335',
+        navy: '#1b263b'
+      },
+      {
+        id: 'crimson-library',
+        name: 'Crimson Library',
+        subtitle: 'Deep Burgundy, Aged Gold & Charcoal',
+        isDark: true,
+        bg: '#160d10',
+        surface: '#221419',
+        surface2: '#2d1a21',
+        border: '#472833',
+        text: '#f2e6da',
+        muted: '#b99fa6',
+        accent: '#c59b49',
+        accentHover: '#d9b162',
+        burgundy: '#7a2634',
+        emerald: '#234f3d',
+        navy: '#202b40'
+      },
+      {
+        id: 'emerald-conservatory',
+        name: 'Emerald Conservatory',
+        subtitle: 'Forest Emerald, Brass Gold & Slate',
+        isDark: true,
+        bg: '#0c1512',
+        surface: '#13211c',
+        surface2: '#1a2d26',
+        border: '#2a463b',
+        text: '#ece6d8',
+        muted: '#96ada3',
+        accent: '#c2a052',
+        accentHover: '#d6b66b',
+        burgundy: '#682430',
+        emerald: '#265945',
+        navy: '#1b2a38'
+      }
+    ];
+
+    function dateOffset(days = 0, base = new Date()) {
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    function buildChecklist(completedCount = 0, customLabels = DEFAULT_CHECKLIST) {
+      return customLabels.map((label, idx) => ({
+        id: 's_' + Math.random().toString(36).slice(2, 9) + '_' + idx,
+        text: label,
+        done: idx < completedCount
+      }));
+    }
+
+    function createDefaultState() {
+      return {
+        theme: { ...PALETTES[0] },
+        clients: [
+          'Lost Cattle Productions',
+          'Tejas Rodeo Steakhouse',
+          'Tejas Rodeo Co.'
+        ],
+        projects: [
+          {
+            id: 'p1',
+            title: 'Dirty Bulverde Cocktail Reel',
+            client: 'Tejas Rodeo Steakhouse',
+            stage: 'In Progress',
+            dueDate: dateOffset(0),
+            expanded: true,
+            steps: buildChecklist(4)
+          },
+          {
+            id: 'p2',
+            title: 'Saturday Rodeo Event Highlight',
+            client: 'Tejas Rodeo Co.',
+            stage: 'Uploaded for Review',
+            dueDate: dateOffset(2),
+            expanded: false,
+            steps: buildChecklist(10)
+          },
+          {
+            id: 'p3',
+            title: 'Lost Cattle Productions — Q1 Brand Reel',
+            client: 'Lost Cattle Productions',
+            stage: 'Not Started',
+            dueDate: dateOffset(5),
+            expanded: false,
+            steps: buildChecklist(0)
+          }
+        ],
+        templates: [
+          {
+            id: 'tpl-cocktail',
+            name: 'Cocktail Reel Pipeline',
+            description: 'Tejas Rodeo Steakhouse • Full 10-step edit',
+            client: 'Tejas Rodeo Steakhouse',
+            dayOffset: 2,
+            steps: [...DEFAULT_CHECKLIST]
+          },
+          {
+            id: 'tpl-rodeo',
+            name: 'Tejas Rodeo Event Highlight',
+            description: 'Tejas Rodeo Co. • Full 10-step edit',
+            client: 'Tejas Rodeo Co.',
+            dayOffset: 3,
+            steps: [...DEFAULT_CHECKLIST]
+          },
+          {
+            id: 'tpl-promo',
+            name: 'Commercial Promo',
+            description: 'Lost Cattle Productions • Full 10-step edit',
+            client: 'Lost Cattle Productions',
+            dayOffset: 5,
+            steps: [...DEFAULT_CHECKLIST]
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let activeView = 'all'; // 'all' | 'today' | 'week' | 'month'
+    let activeSummaryFilter = null; // null | 'today' | 'progress' | 'review'
+    let calendarMonth = new Date().getMonth();
+    let calendarYear = new Date().getFullYear();
+    let activeModalProjectId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.projects || !parsed.templates || !parsed.theme) return createDefaultState();
+        if (!parsed.clients || !parsed.clients.length) {
+          parsed.clients = ['Lost Cattle Productions', 'Tejas Rodeo Steakhouse', 'Tejas Rodeo Co.'];
+        }
+        return parsed;
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Could not save state', e);
+      }
+    }
+
+    function adjustHex(hex, amount) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      const r = Math.min(255, Math.max(0, ((num >> 16) & 255) + amount));
+      const g = Math.min(255, Math.max(0, ((num >> 8) & 255) + amount));
+      const b = Math.min(255, Math.max(0, (num & 255) + amount));
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+    }
+
+    function applyTheme() {
+      const t = state.theme;
+      const root = document.documentElement;
+      root.style.setProperty('--bg', t.bg);
+      root.style.setProperty('--surface', t.surface);
+      root.style.setProperty('--surface-2', t.surface2 || adjustHex(t.surface, t.isDark ? 10 : -12));
+      root.style.setProperty('--border', t.border || adjustHex(t.surface, t.isDark ? 24 : -36));
+      root.style.setProperty('--text', t.text || (t.isDark ? '#f0e6d2' : '#1b263b'));
+      root.style.setProperty('--muted', t.muted || (t.isDark ? '#9ba5bc' : '#5c4e3b'));
+      root.style.setProperty('--accent', t.accent);
+      root.style.setProperty('--gold', t.accent);
+      root.style.setProperty('--accent-hover', t.accentHover || adjustHex(t.accent, -16));
+      root.style.setProperty('--accent-soft', hexToRgba(t.accent, 0.16));
+      root.style.setProperty('--burgundy', t.burgundy || '#5b1e28');
+      root.style.setProperty('--emerald', t.emerald || '#1e4335');
+      root.style.setProperty('--navy', t.navy || '#1b263b');
+
+      document.body.classList.toggle('dark-theme', !!t.isDark);
+      document.body.classList.toggle('parchment-texture', !t.isDark);
+
+      document.getElementById('pickerBg').value = t.bg;
+      document.getElementById('pickerSurface').value = t.surface;
+      document.getElementById('pickerAccent').value = t.accent;
+      renderPaletteGrid();
+      renderClientManager();
+    }
+
+    function renderPaletteGrid() {
+      const grid = document.getElementById('paletteGrid');
+      grid.innerHTML = PALETTES.map(p => {
+        const active = state.theme.id === p.id;
+        return `
+          <button data-palette-id="${p.id}" class="w-full p-3 rounded-xl border text-left flex items-center gap-3 transition"
+            style="background:${p.surface}; border-color:${active ? p.accent : p.border}; color:${p.text}; box-shadow:${active ? '0 0 0 1px ' + p.accent : 'none'};">
+            <div class="flex -space-x-1 shrink-0">
+              <span class="w-4 h-4 rounded-full border border-black/20" style="background:${p.burgundy};"></span>
+              <span class="w-4 h-4 rounded-full border border-black/20" style="background:${p.emerald};"></span>
+              <span class="w-4 h-4 rounded-full border border-black/20" style="background:${p.accent};"></span>
+            </div>
+            <div class="min-w-0">
+              <div class="font-serif-title text-xs font-bold leading-tight">${p.name}</div>
+              <div class="text-[11px] truncate opacity-80">${p.subtitle}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-palette-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const found = PALETTES.find(x => x.id === btn.dataset.paletteId);
+          if (!found) return;
+          state.theme = { ...found };
+          saveState();
+          applyTheme();
+          showToast(`Switched to ${found.name}`);
+        });
+      });
+    }
+
+    function renderClientManager() {
+      const box = document.getElementById('clientListManager');
+      box.innerHTML = state.clients.map((c, idx) => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg theme-surface-2 border theme-border text-xs" data-client-row="${idx}">
+          <span class="truncate flex-1" data-client-label="${idx}">${escapeHtml(c)}</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-edit-client="${idx}" class="text-[11px] font-medium theme-muted hover:text-[var(--gold)] px-1.5 py-0.5 rounded transition" title="Rename client">Edit</button>
+            <button data-del-client="${idx}" class="theme-muted hover:text-[#8b2635] font-bold px-1" title="Remove client">&times;</button>
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-edit-client]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.editClient);
+          const oldName = state.clients[idx];
+          const row = box.querySelector(`[data-client-row="${idx}"]`);
+          if (!row) return;
+
+          row.innerHTML = `
+            <input type="text" value="${escapeHtml(oldName)}" data-edit-client-input="${idx}" class="theme-input rounded px-2 py-0.5 text-xs flex-1 min-w-0" />
+            <button data-save-client="${idx}" class="px-2 py-0.5 rounded text-[11px] font-semibold theme-emerald-bg shrink-0">Save</button>
+            <button data-cancel-client="${idx}" class="px-1 text-xs theme-muted hover:text-current shrink-0" title="Cancel">&times;</button>
+          `;
+
+          const inp = row.querySelector(`[data-edit-client-input="${idx}"]`);
+          const saveBtn = row.querySelector(`[data-save-client="${idx}"]`);
+          const cancelBtn = row.querySelector(`[data-cancel-client="${idx}"]`);
+          inp.focus();
+          inp.select();
+
+          const commitEdit = () => {
+            const newName = inp.value.trim();
+            if (!newName || newName === oldName) {
+              renderClientManager();
+              return;
+            }
+            if (state.clients.includes(newName)) {
+              showToast('That client name already exists');
+              return;
+            }
+            state.clients[idx] = newName;
+            // Sync renamed client across existing projects & templates
+            state.projects.forEach(p => { if (p.client === oldName) p.client = newName; });
+            state.templates.forEach(t => {
+              if (t.client === oldName) {
+                t.client = newName;
+                if (t.description) t.description = t.description.replace(oldName, newName);
+              }
+            });
+            saveState();
+            renderClientManager();
+            render();
+            showToast(`Renamed to "${newName}"`);
+          };
+
+          saveBtn.addEventListener('click', commitEdit);
+          cancelBtn.addEventListener('click', () => renderClientManager());
+          inp.addEventListener('keydown', ev => {
+            if (ev.key === 'Enter') { ev.preventDefault(); commitEdit(); }
+            if (ev.key === 'Escape') renderClientManager();
+          });
+        });
+      });
+
+      box.querySelectorAll('[data-del-client]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.clients.length <= 1) {
+            showToast('Keep at least one client');
+            return;
+          }
+          state.clients.splice(Number(btn.dataset.delClient), 1);
+          saveState();
+          renderClientManager();
+          renderTable();
+        });
+      });
+    }
+
+    function stageClass(stage) {
+      if (stage === 'Not Started') return 'stage-not-started';
+      if (stage === 'In Progress') return 'stage-in-progress';
+      if (stage === 'Uploaded for Review') return 'stage-review';
+      if (stage === 'Revising') return 'stage-revising';
+      return 'stage-done';
+    }
+
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast-anim theme-surface border-2 theme-border rounded-xl px-3.5 py-2 text-xs font-medium shadow-xl flex items-center gap-2';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full" style="background: var(--gold);"></span><span>${escapeHtml(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2200);
+    }
+
+    function getFilteredProjects() {
+      const today = dateOffset(0);
+      const weekEnd = dateOffset(7);
+
+      return state.projects
+        .filter(p => {
+          if (activeView === 'today' && p.dueDate !== today) return false;
+          if (activeView === 'week' && (p.dueDate < today || p.dueDate > weekEnd)) return false;
+
+          if (activeSummaryFilter === 'today' && (p.dueDate !== today || p.stage === 'Approved/Completed')) return false;
+          if (activeSummaryFilter === 'progress' && p.stage !== 'In Progress') return false;
+          if (activeSummaryFilter === 'review' && p.stage !== 'Uploaded for Review') return false;
+          return true;
+        })
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    }
+
+    function renderViewButtons() {
+      document.querySelectorAll('.view-btn').forEach(btn => {
+        const isActive = btn.dataset.view === activeView;
+        btn.style.background = isActive ? 'var(--navy)' : 'transparent';
+        btn.style.color = isActive ? '#f6eedb' : 'var(--muted)';
+        btn.style.boxShadow = isActive ? '0 1px 2px rgba(0,0,0,0.18)' : 'none';
+      });
+    }
+
+    function renderSummary() {
+      const today = dateOffset(0);
+      const dueToday = state.projects.filter(p => p.dueDate === today && p.stage !== 'Approved/Completed').length;
+      const inProgress = state.projects.filter(p => p.stage === 'In Progress').length;
+      const readyFrame = state.projects.filter(p => p.stage === 'Uploaded for Review').length;
+
+      const cards = [
+        { key: 'today', label: 'Due Today', count: dueToday, accent: 'var(--burgundy)' },
+        { key: 'progress', label: 'In Progress', count: inProgress, accent: 'var(--navy)' },
+        { key: 'review', label: 'Uploaded for Review', count: readyFrame, accent: 'var(--emerald)' }
+      ];
+
+      const container = document.getElementById('summaryCards');
+      container.innerHTML = cards.map(c => {
+        const active = activeSummaryFilter === c.key;
+        return `
+          <button data-summary-key="${c.key}" class="theme-surface border-2 rounded-2xl px-5 py-4 text-left transition hover:shadow-md relative overflow-hidden"
+            style="border-color: ${active ? 'var(--gold)' : 'var(--border)'}; border-top: 4px solid ${c.accent};">
+            <div class="font-serif-title text-[11px] font-semibold uppercase tracking-wider theme-muted">${c.label}</div>
+            <div class="font-serif-title text-3xl font-bold mt-1" style="color: ${c.accent};">${c.count}</div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-summary-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.summaryKey;
+          activeSummaryFilter = activeSummaryFilter === key ? null : key;
+          render();
+        });
+      });
+    }
+
+    function renderTable() {
+      const projects = getFilteredProjects();
+      const tbody = document.getElementById('ledgerBody');
+      const empty = document.getElementById('emptyState');
+
+      if (projects.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = projects.map(p => {
+        const total = p.steps.length;
+        const done = p.steps.filter(s => s.done).length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        const clientOptions = state.clients.includes(p.client) ? state.clients : [p.client, ...state.clients];
+
+        const projectRow = `
+          <tr class="border-b theme-border hover:bg-black/[0.025] transition group">
+            <td class="py-3.5 px-3 text-center">
+              <button data-toggle-id="${p.id}" class="w-7 h-7 rounded-lg theme-surface-2 border theme-border hover:border-[#b88b38] flex items-center justify-center text-xs font-bold transition"
+                title="${p.expanded ? 'Collapse checklist' : 'Expand 10-step checklist'}">
+                ${p.expanded ? '▾' : '▸'}
+              </button>
+            </td>
+            <td class="py-3.5 px-3">
+              <textarea rows="1" data-field="title" data-id="${p.id}"
+                class="title-textarea w-full bg-transparent border border-transparent hover:border-[var(--border)] focus:border-[var(--gold)] focus:bg-[var(--surface-2)] rounded-lg px-2 py-1 text-sm font-semibold focus:outline-none transition resize-none overflow-hidden leading-snug block">${escapeHtml(p.title)}</textarea>
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="flex items-center gap-1.5" data-client-cell="${p.id}">
+                <select class="clean-select w-full whitespace-normal leading-snug" data-field="client" data-id="${p.id}">
+                  ${clientOptions.map(c => `<option value="${escapeHtml(c)}" ${p.client === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                  <option value="__NEW_CLIENT__">+ Add new client...</option>
+                </select>
+              </div>
+            </td>
+            <td class="py-3.5 px-3">
+              <select class="stage-select ${stageClass(p.stage)}" data-field="stage" data-id="${p.id}">
+                ${STAGES.map(s => `<option value="${s}" ${p.stage === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 rounded-full overflow-hidden border theme-border theme-surface-2 min-w-[60px]">
+                  <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background: ${pct === 100 ? 'var(--emerald)' : 'linear-gradient(90deg, var(--emerald), var(--gold))'};"></div>
+                </div>
+                <span class="text-xs font-semibold tabular-nums theme-muted w-9 text-right">${done}/${total}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-3">
+              <input type="date" value="${escapeHtml(p.dueDate)}" data-field="dueDate" data-id="${p.id}"
+                class="clean-select text-xs" />
+            </td>
+            <td class="py-3.5 px-3 text-right">
+              <button data-del-id="${p.id}" class="p-1.5 rounded-lg theme-muted hover:text-[#8b2635] transition" title="Delete project">
+                <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+              </button>
+            </td>
+          </tr>
+        `;
+
+        if (!p.expanded) return projectRow;
+
+        const checklistRow = `
+          <tr class="border-b-2 theme-border" style="background: color-mix(in srgb, var(--surface-2) 65%, transparent);">
+            <td colspan="7" class="px-5 sm:px-10 py-5">
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b theme-border">
+                  <div class="font-serif-title text-xs font-bold uppercase tracking-wider flex items-center gap-2" style="color: var(--burgundy);">
+                    <span>Editing Pipeline Checklist</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-sans font-semibold border theme-border theme-surface">${done} of ${total} complete</span>
+                  </div>
+                  <button data-save-tpl="${p.id}" class="text-[11px] font-semibold px-3 py-1 rounded-lg theme-surface border theme-border hover:border-[#b88b38] transition">
+                    Save Checklist as Template
+                  </button>
+                </div>
+
+                <!-- 10-Step Interactive Checklist Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2">
+                  ${p.steps.map((s, idx) => `
+                    <div class="flex items-center justify-between gap-2 py-1 px-2 rounded-lg hover:bg-black/[0.03] group/step">
+                      <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" class="step-check" data-step-proj="${p.id}" data-step-id="${s.id}" ${s.done ? 'checked' : ''} />
+                        <span class="text-xs font-semibold theme-muted w-4 tabular-nums">${idx + 1}.</span>
+                        <span class="text-xs sm:text-[13px] ${s.done ? 'line-through theme-muted' : 'font-medium'}">${escapeHtml(s.text)}</span>
+                      </label>
+                      <button data-del-step-proj="${p.id}" data-del-step-id="${s.id}" class="opacity-0 group-hover/step:opacity-100 text-xs theme-muted hover:text-[#8b2635] px-1 transition" title="Remove step">&times;</button>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <!-- Add Custom Step -->
+                <div class="flex items-center gap-2 pt-2 ledger-rule">
+                  <input type="text" placeholder="Add a custom step..." data-new-step-input="${p.id}"
+                    class="theme-input rounded-lg px-3 py-1.5 text-xs flex-1 max-w-sm" />
+                  <button data-add-step-btn="${p.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold theme-surface border theme-border hover:border-[#b88b38] transition">
+                    + Add Step
+                  </button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+
+        return projectRow + checklistRow;
+      }).join('');
+
+      bindTableEvents();
+
+      // Auto-size project title textareas so long titles wrap cleanly onto multiple lines
+      tbody.querySelectorAll('.title-textarea').forEach(ta => {
+        ta.style.height = 'auto';
+        ta.style.height = ta.scrollHeight + 'px';
+        ta.addEventListener('input', () => {
+          ta.style.height = 'auto';
+          ta.style.height = ta.scrollHeight + 'px';
+        });
+        ta.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            ta.blur();
+          }
+        });
+      });
+    }
+
+    function syncStageFromChecklist(p) {
+      const doneCount = p.steps.filter(s => s.done).length;
+      const total = p.steps.length;
+      const lastStepDone = total > 0 && p.steps[total - 1].done;
+
+      if (doneCount === 0) {
+        p.stage = 'Not Started';
+      } else if (total > 0 && (doneCount === total || lastStepDone)) {
+        if (p.stage !== 'Approved/Completed') {
+          p.stage = 'Uploaded for Review';
+        }
+      } else if (p.stage !== 'Revising' && p.stage !== 'Uploaded for Review') {
+        p.stage = 'In Progress';
+      }
+    }
+
+    function bindTableEvents() {
+      const tbody = document.getElementById('ledgerBody');
+
+      tbody.querySelectorAll('[data-toggle-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = state.projects.find(x => x.id === btn.dataset.toggleId);
+          if (!p) return;
+          p.expanded = !p.expanded;
+          saveState();
+          renderTable();
+        });
+      });
+
+      tbody.querySelectorAll('[data-field]').forEach(el => {
+        el.addEventListener('change', () => {
+          const p = state.projects.find(x => x.id === el.dataset.id);
+          if (!p) return;
+
+          if (el.dataset.field === 'client' && el.value === '__NEW_CLIENT__') {
+            const cell = el.closest(`[data-client-cell="${p.id}"]`);
+            if (!cell) return;
+            cell.innerHTML = `
+              <input type="text" data-inline-client-input="${p.id}" placeholder="Client name..." class="theme-input rounded-lg px-2 py-1 text-xs flex-1 min-w-0" />
+              <button data-inline-client-save="${p.id}" class="px-2 py-1 rounded-lg text-[11px] font-semibold theme-emerald-bg shrink-0">Add</button>
+              <button data-inline-client-cancel="${p.id}" class="px-1.5 py-1 rounded-lg text-xs theme-muted hover:text-current shrink-0" title="Cancel">&times;</button>
+            `;
+            const inp = cell.querySelector(`[data-inline-client-input="${p.id}"]`);
+            const saveBtn = cell.querySelector(`[data-inline-client-save="${p.id}"]`);
+            const cancelBtn = cell.querySelector(`[data-inline-client-cancel="${p.id}"]`);
+            inp.focus();
+
+            const commitNewClient = () => {
+              const name = inp.value.trim();
+              if (!name) { renderTable(); return; }
+              if (!state.clients.includes(name)) state.clients.push(name);
+              p.client = name;
+              saveState();
+              renderClientManager();
+              render();
+              showToast(`Added client "${name}"`);
+            };
+
+            saveBtn.addEventListener('click', commitNewClient);
+            cancelBtn.addEventListener('click', () => renderTable());
+            inp.addEventListener('keydown', ev => {
+              if (ev.key === 'Enter') { ev.preventDefault(); commitNewClient(); }
+              if (ev.key === 'Escape') { renderTable(); }
+            });
+            return;
+          }
+
+          p[el.dataset.field] = el.value.trim ? el.value.trim() : el.value;
+          saveState();
+          render();
+        });
+      });
+
+      tbody.querySelectorAll('[data-del-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.projects = state.projects.filter(x => x.id !== btn.dataset.delId);
+          saveState();
+          render();
+          showToast('Project removed');
+        });
+      });
+
+      tbody.querySelectorAll('[data-step-id]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const p = state.projects.find(x => x.id === chk.dataset.stepProj);
+          if (!p) return;
+          const step = p.steps.find(s => s.id === chk.dataset.stepId);
+          if (!step) return;
+          step.done = chk.checked;
+          syncStageFromChecklist(p);
+          saveState();
+          renderSummary();
+          renderTable();
+          if (activeView === 'month') renderCalendar();
+        });
+      });
+
+      tbody.querySelectorAll('[data-del-step-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = state.projects.find(x => x.id === btn.dataset.delStepProj);
+          if (!p) return;
+          p.steps = p.steps.filter(s => s.id !== btn.dataset.delStepId);
+          syncStageFromChecklist(p);
+          saveState();
+          render();
+        });
+      });
+
+      tbody.querySelectorAll('[data-add-step-btn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.addStepBtn;
+          const inp = tbody.querySelector(`[data-new-step-input="${id}"]`);
+          const text = inp ? inp.value.trim() : '';
+          if (!text) return;
+          const p = state.projects.find(x => x.id === id);
+          if (!p) return;
+          p.steps.push({ id: 's_' + Math.random().toString(36).slice(2, 9), text, done: false });
+          syncStageFromChecklist(p);
+          saveState();
+          render();
+        });
+      });
+
+      tbody.querySelectorAll('[data-save-tpl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = state.projects.find(x => x.id === btn.dataset.saveTpl);
+          if (!p) return;
+          state.templates.push({
+            id: 'tpl-' + Math.random().toString(36).slice(2, 8),
+            name: p.title + ' Template',
+            description: `${p.client} • ${p.steps.length}-step edit`,
+            client: p.client,
+            dayOffset: 2,
+            steps: p.steps.map(s => s.text)
+          });
+          saveState();
+          renderTemplateMenu();
+          showToast('Saved checklist as template');
+        });
+      });
+    }
+
+    function renderTemplateMenu() {
+      const list = document.getElementById('templateOptionsList');
+      if (!list) return;
+      list.innerHTML = state.templates.map(tpl => `
+        <button data-tpl-id="${tpl.id}" class="w-full text-left p-2.5 rounded-xl theme-surface-2 border theme-border hover:border-[#b88b38] transition">
+          <div class="font-serif-title text-xs font-bold leading-tight">${escapeHtml(tpl.name)}</div>
+          <div class="text-[11px] theme-muted mt-0.5">${escapeHtml(tpl.description)}</div>
+        </button>
+      `).join('');
+
+      list.querySelectorAll('[data-tpl-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tpl = state.templates.find(t => t.id === btn.dataset.tplId);
+          if (!tpl) return;
+          const dateInp = document.getElementById('templateStartDate');
+          const dueDate = (dateInp && dateInp.value) ? dateInp.value : dateOffset(tpl.dayOffset || 2);
+          state.projects.unshift({
+            id: 'p_' + Math.random().toString(36).slice(2, 9),
+            title: tpl.name.replace(/\s*Template$/i, ''),
+            client: tpl.client || state.clients[0],
+            stage: 'Not Started',
+            dueDate,
+            expanded: true,
+            steps: buildChecklist(0, tpl.steps)
+          });
+          document.getElementById('templateDropdown').classList.add('hidden');
+          saveState();
+          render();
+          showToast(`Added "${tpl.name}"`);
+        });
+      });
+    }
+
+    function renderCalendar() {
+      const label = document.getElementById('calendarMonthLabel');
+      const grid = document.getElementById('calendarGrid');
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      label.textContent = `${monthNames[calendarMonth]} ${calendarYear}`;
+
+      const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+      const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(calendarYear, calendarMonth, 0).getDate();
+      const todayStr = dateOffset(0);
+
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      let html = '';
+
+      for (let i = 0; i < totalCells; i++) {
+        let dayNum, year = calendarYear, month = calendarMonth, isOutside = false;
+        if (i < firstDay) {
+          dayNum = prevMonthDays - firstDay + i + 1;
+          month = calendarMonth - 1;
+          if (month < 0) { month = 11; year--; }
+          isOutside = true;
+        } else if (i >= firstDay + daysInMonth) {
+          dayNum = i - (firstDay + daysInMonth) + 1;
+          month = calendarMonth + 1;
+          if (month > 11) { month = 0; year++; }
+          isOutside = true;
+        } else {
+          dayNum = i - firstDay + 1;
+        }
+
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+        const isToday = dateStr === todayStr;
+        const dayProjects = state.projects.filter(p => {
+          if (p.dueDate !== dateStr) return false;
+          if (activeSummaryFilter === 'today' && p.stage === 'Approved/Completed') return false;
+          if (activeSummaryFilter === 'progress' && p.stage !== 'In Progress') return false;
+          if (activeSummaryFilter === 'review' && p.stage !== 'Uploaded for Review') return false;
+          return true;
+        });
+
+        html += `
+          <div class="cal-day-cell p-2 flex flex-col gap-1.5 ${isOutside ? 'cal-day-outside' : ''}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold w-6 h-6 rounded-full flex items-center justify-center ${isToday ? 'cal-today-badge' : ''}">${dayNum}</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              ${dayProjects.map(p => {
+                const done = p.steps.filter(s => s.done).length;
+                const total = p.steps.length;
+                return `
+                  <button data-cal-proj="${p.id}" class="stage-select ${stageClass(p.stage)} w-full text-left px-2 py-1 rounded-lg text-[11px] leading-tight truncate hover:brightness-95 transition" title="${escapeHtml(p.title)} (${done}/${total})">
+                    <span class="font-semibold">${escapeHtml(p.title)}</span>
+                    <span class="opacity-80 ml-1 tabular-nums">${done}/${total}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      grid.innerHTML = html;
+      grid.querySelectorAll('[data-cal-proj]').forEach(btn => {
+        btn.addEventListener('click', () => openCalendarProjectModal(btn.dataset.calProj));
+      });
+    }
+
+    function openCalendarProjectModal(projectId) {
+      const p = state.projects.find(x => x.id === projectId);
+      if (!p) return;
+      activeModalProjectId = projectId;
+      document.getElementById('modalProjTitle').textContent = p.title;
+      document.getElementById('modalProjClient').textContent = p.client;
+
+      const done = p.steps.filter(s => s.done).length;
+      const total = p.steps.length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      const body = document.getElementById('modalProjBody');
+      body.innerHTML = `
+        <div class="flex flex-wrap items-center gap-4 pb-4 border-b theme-border">
+          <div class="space-y-1">
+            <label class="font-serif-title text-[10px] font-semibold uppercase tracking-wider theme-muted block">Stage / Status</label>
+            <select id="modalStageSelect" class="stage-select ${stageClass(p.stage)}">
+              ${STAGES.map(s => `<option value="${s}" ${p.stage === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-serif-title text-[10px] font-semibold uppercase tracking-wider theme-muted block">Due Date</label>
+            <input id="modalDueDate" type="date" value="${escapeHtml(p.dueDate)}" class="theme-input rounded-lg px-2.5 py-1 text-xs" />
+          </div>
+          <div class="flex-1 min-w-[140px] space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-semibold">
+              <span class="font-serif-title uppercase tracking-wider theme-muted">Progress</span>
+              <span class="tabular-nums">${done}/${total} (${pct}%)</span>
+            </div>
+            <div class="h-2 rounded-full overflow-hidden border theme-border theme-surface-2">
+              <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background: ${pct === 100 ? 'var(--emerald)' : 'linear-gradient(90deg, var(--emerald), var(--gold))'};"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="font-serif-title text-xs font-bold uppercase tracking-wider" style="color: var(--burgundy);">Editing Pipeline Checklist</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${p.steps.map((s, idx) => `
+              <label class="flex items-center gap-2.5 p-2 rounded-lg theme-surface-2/60 border theme-border cursor-pointer hover:border-[#b88b38] transition">
+                <input type="checkbox" class="step-check modal-step-chk" data-step-id="${s.id}" ${s.done ? 'checked' : ''} />
+                <span class="text-xs font-semibold theme-muted w-4 tabular-nums">${idx + 1}.</span>
+                <span class="text-xs ${s.done ? 'line-through theme-muted' : 'font-medium'}">${escapeHtml(s.text)}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modalStageSelect').addEventListener('change', e => {
+        p.stage = e.target.value;
+        saveState();
+        render();
+        openCalendarProjectModal(p.id);
+      });
+
+      document.getElementById('modalDueDate').addEventListener('change', e => {
+        p.dueDate = e.target.value;
+        saveState();
+        render();
+      });
+
+      body.querySelectorAll('.modal-step-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const step = p.steps.find(s => s.id === chk.dataset.stepId);
+          if (!step) return;
+          step.done = chk.checked;
+          syncStageFromChecklist(p);
+          saveState();
+          render();
+          openCalendarProjectModal(p.id);
+        });
+      });
+
+      document.getElementById('calendarProjectModal').classList.remove('hidden');
+    }
+
+    function render() {
+      renderViewButtons();
+      renderSummary();
+      const tableSec = document.getElementById('tableSection');
+      const calSec = document.getElementById('calendarSection');
+      if (activeView === 'month') {
+        tableSec.classList.add('hidden');
+        calSec.classList.remove('hidden');
+        renderCalendar();
+      } else {
+        calSec.classList.add('hidden');
+        tableSec.classList.remove('hidden');
+        renderTable();
+      }
+      renderTemplateMenu();
+    }
+
+    // Calendar navigation & modal events
+    document.getElementById('btnCalPrev').addEventListener('click', () => {
+      calendarMonth--;
+      if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
+      renderCalendar();
+    });
+    document.getElementById('btnCalNext').addEventListener('click', () => {
+      calendarMonth++;
+      if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+      renderCalendar();
+    });
+    document.getElementById('btnCalToday').addEventListener('click', () => {
+      const now = new Date();
+      calendarMonth = now.getMonth();
+      calendarYear = now.getFullYear();
+      renderCalendar();
+    });
+    document.getElementById('btnCloseCalModal').addEventListener('click', () => {
+      document.getElementById('calendarProjectModal').classList.add('hidden');
+      activeModalProjectId = null;
+    });
+    document.getElementById('calendarProjectModal').addEventListener('click', e => {
+      if (e.target.id === 'calendarProjectModal') {
+        e.target.classList.add('hidden');
+        activeModalProjectId = null;
+      }
+    });
+
+    // Theme Drawer
+    document.getElementById('btnOpenTheme').addEventListener('click', () => {
+      document.getElementById('themeDrawer').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseTheme').addEventListener('click', () => {
+      document.getElementById('themeDrawer').classList.add('hidden');
+    });
+    document.getElementById('themeDrawer').addEventListener('click', e => {
+      if (e.target.id === 'themeDrawer') e.target.classList.add('hidden');
+    });
+
+    document.getElementById('pickerBg').addEventListener('input', e => {
+      state.theme.id = 'custom';
+      state.theme.bg = e.target.value;
+      saveState();
+      applyTheme();
+    });
+    document.getElementById('pickerSurface').addEventListener('input', e => {
+      state.theme.id = 'custom';
+      state.theme.surface = e.target.value;
+      state.theme.surface2 = adjustHex(e.target.value, state.theme.isDark ? 10 : -12);
+      state.theme.border = adjustHex(e.target.value, state.theme.isDark ? 24 : -36);
+      saveState();
+      applyTheme();
+    });
+    document.getElementById('pickerAccent').addEventListener('input', e => {
+      state.theme.id = 'custom';
+      state.theme.accent = e.target.value;
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById('btnAddClient').addEventListener('click', () => {
+      const inp = document.getElementById('newClientInput');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!state.clients.includes(name)) {
+        state.clients.push(name);
+        saveState();
+        renderClientManager();
+        renderTable();
+        showToast(`Added client "${name}"`);
+      }
+      inp.value = '';
+    });
+
+    // Export / Import / Reset
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `editing-ledger-backup-${dateOffset(0)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON backup');
+    });
+
+    document.getElementById('inputImportJson').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.projects && data.templates && data.theme) {
+            state = data;
+            saveState();
+            applyTheme();
+            render();
+            showToast('Backup imported');
+          } else {
+            showToast('Invalid JSON backup');
+          }
+        } catch {
+          showToast('Could not read file');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btnResetDemo').addEventListener('click', () => {
+      state = createDefaultState();
+      activeView = 'all';
+      activeSummaryFilter = null;
+      saveState();
+      applyTheme();
+      render();
+      showToast('Reset to starter data');
+    });
+
+    // Helper: Add a blank project row
+    function addNewProjectRow() {
+      state.projects.unshift({
+        id: 'p_' + Math.random().toString(36).slice(2, 9),
+        title: 'Untitled Project',
+        client: state.clients[0] || 'Lost Cattle Productions',
+        stage: 'Not Started',
+        dueDate: dateOffset(0),
+        expanded: true,
+        steps: buildChecklist(0)
+      });
+      activeView = 'all';
+      activeSummaryFilter = null;
+      saveState();
+      render();
+      showToast('Added new project row');
+    }
+
+    // Main Toolbar & Header Button Events
+    document.getElementById('btnNewProjectHeader').addEventListener('click', addNewProjectRow);
+    document.getElementById('btnAddRowTop').addEventListener('click', addNewProjectRow);
+    document.getElementById('btnAddRowBottom').addEventListener('click', addNewProjectRow);
+
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeView = btn.dataset.view;
+        render();
+      });
+    });
+
+    document.getElementById('btnTemplateMenu').addEventListener('click', e => {
+      e.stopPropagation();
+      const dd = document.getElementById('templateDropdown');
+      const dateInp = document.getElementById('templateStartDate');
+      if (dateInp && !dateInp.value) dateInp.value = dateOffset(0);
+      dd.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', e => {
+      const dd = document.getElementById('templateDropdown');
+      const btn = document.getElementById('btnTemplateMenu');
+      if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && !btn.contains(e.target)) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    // Init
+    applyTheme();
+    render();
+  </script>
+</body>
+</html>
